@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>교정 필수 상식 1분 타임어택</title>
+    <style>
+        :root {
+            --bg-main: #f1f5f9; --panel-bg: #ffffff; --primary: #3a86ff;
+            --accent: #ff006e; --success: #38b000; --warning: #ffb703;
+        }
+        body {
+            font-family: 'Malgun Gothic', sans-serif; background-color: var(--bg-main);
+            margin: 0; padding: 15px; display: flex; justify-content: center; align-items: center; min-height: 100vh;
+        }
+        .game-card {
+            background-color: var(--panel-bg); border-radius: 24px; box-shadow: 0 12px 30px rgba(0,0,0,0.06);
+            padding: 25px; width: 100%; max-width: 440px; box-sizing: border-box; text-align: center; position: relative;
+        }
+        .screen { display: none; animation: fadeIn 0.3s ease; }
+        .screen.active { display: block; }
+        h1 { font-size: 1.5rem; color: #1e293b; margin-top: 0; }
+        p { color: #64748b; font-size: 0.95rem; line-height: 1.5; }
+        .input-group { margin: 25px 0; display: flex; flex-direction: column; gap: 10px; align-items: center; }
+        input {
+            width: 85%; padding: 12px 15px; font-size: 1.05rem; border: 2px solid #cbd5e1;
+            border-radius: 12px; text-align: center; outline: none; font-weight: bold;
+        }
+        input:focus { border-color: var(--primary); }
+        .privacy-box {
+            width: 85%; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px;
+            font-size: 0.8rem; color: #64748b; text-align: left; max-height: 85px; overflow-y: auto; margin-bottom: 10px; line-height: 1.4;
+        }
+        .agree-label { font-size: 0.9rem; font-weight: bold; color: #334155; cursor: pointer; display: flex; align-items: center; gap: 6px; margin-bottom: 15px; }
+        .agree-label input { width: auto; cursor: pointer; }
+        .status-header {
+            display: flex; justify-content: space-between; font-weight: bold; font-size: 1.1rem;
+            background: #f8fafc; padding: 12px; border-radius: 12px; margin-bottom: 20px;
+        }
+        .timer { color: var(--accent); }
+        .score { color: var(--primary); }
+        .quiz-container {
+            background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 16px; padding: 25px;
+            min-height: 120px; display: flex; align-items: center; justify-content: center;
+            font-size: 1.15rem; font-weight: bold; line-height: 1.6; margin-bottom: 25px; color: #334155;
+        }
+        .btn-box { display: flex; flex-direction: column; gap: 12px; }
+        .btn-row { display: flex; gap: 15px; width: 100%; }
+        .game-btn {
+            width: 100%; padding: 16px; font-size: 1.15rem; font-weight: bold; border: none;
+            border-radius: 14px; cursor: pointer; transition: transform 0.1s;
+        }
+        .game-btn:active { transform: scale(0.96); }
+        .btn-yes { background-color: #4ade80; color: white; }
+        .btn-no { background-color: #f87171; color: white; }
+        .btn-choice { background-color: #e2e8f0; color: #1e293b; border: 2px solid #cbd5e1; }
+        .btn-choice:hover { background-color: #cbd5e1; }
+        .btn-start { background-color: var(--primary); color: white; }
+        .btn-start:disabled { background-color: #cbd5e1; cursor: not-allowed; }
+        .panel { display: none; padding: 18px; border-radius: 14px; margin-bottom: 20px; text-align: left; animation: popup 0.3s ease; }
+        .p-title { font-size: 1.2rem; font-weight: bold; margin-bottom: 6px; }
+        .p-desc { font-size: 1rem; line-height: 1.5; margin-bottom: 15px; }
+        .panel-pass { background-color: #ecfdf5; border: 2px solid #4ade80; }
+        .panel-pass .p-title { color: #065f46; }
+        .panel-fail { background-color: #fef2f2; border: 2px solid #f87171; }
+        .panel-fail .p-title { color: #991b1b; }
+        
+        /* 테이블 공통 스타일 */
+        .ranking-table { width: 100%; margin: 20px 0; border-collapse: collapse; }
+        .ranking-table th, .ranking-table td { padding: 10px; border-bottom: 1px solid #e2e8f0; font-size: 0.85rem; }
+        .ranking-table th { background-color: #f1f5f9; color: #475569; }
+        .top1 { color: var(--warning); font-weight: bold; }
+
+        /* 관리자 아이콘 & 모달 레이아웃 */
+        .admin-gear { position: absolute; top: 20px; right: 20px; font-size: 1.2rem; cursor: pointer; color: #94a3b8; }
+        .admin-table { width: 100%; border-collapse: collapse; margin-top: 15px; font-size: 0.8rem; }
+        .admin-table th, .admin-table td { padding: 8px; border: 1px solid #e2e8f0; text-align: center; }
+        .admin-table th { background-color: #e2e8f0; }
+        .btn-danger { background-color: #ef4444; color: white; margin-top: 20px; }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes popup { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body>
+
+<div class="game-card">
+    <div class="admin-gear" onclick="openAdminMode()">⚙️</div>
+
+    <div id="startScreen" class="screen active">
+        <div style="font-size: 3rem; margin-bottom: 10px;">👦✨</div>
+        <h1>교정 필수 상식 1분 타임어택</h1>
+        <p>1분 동안 랜덤으로 나오는 교정 퀴즈를 풀어보세요!<br>틀리면 해설이 나오고 목숨은 총 3개 제공됩니다.</p>
+        <div class="input-group">
+            <input type="text" id="nameInput" placeholder="이름 (실명 입력)" maxlength="5">
+            <input type="tel" id="phoneInput" placeholder="휴대폰 번호 ( - 없이 입력)" maxlength="13">
+            <div class="privacy-box">
+                <b>[개인정보 수집 및 이용 동의]</b><br>
+                1. 수집 목적: 퀴즈 기록 측정 및 본인 확인<br>
+                2. 수집 항목: 이름, 휴대전화번호<br>
+                3. 보유 기간: 목적 달성 후 즉시 파기 (최대 1개월 이내 보관)
+            </div>
+            <label class="agree-label">
+                <input type="checkbox" id="agreeCheck" onchange="toggleStartBtn()"> 필수 개인정보 수집에 동의합니다.
+            </label>
+        </div>
+        <button class="game-btn btn-start" id="startBtn" onclick="startGame()" disabled>퀴즈 도전하기</button>
+    </div>
+
+    <div id="gameScreen" class="screen">
+        <div class="status-header">
+            <div class="timer">⏱️ 시간: <span id="timeStr">01:00</span></div>
+            <div id="hpHearts">❤️❤️❤️</div>
+            <div class="score">🪙 <span id="scoreVal">0</span>점</div>
+        </div>
+        <p style="text-align: left; font-weight: bold; color: var(--primary);" id="qNumTitle">문제 1</p>
+        <div class="quiz-container" id="questionBox">질문 본문</div>
+        <div class="panel" id="explainPanel">
+            <div class="p-title" id="pTitle">결과</div>
+            <div class="p-desc" id="pDesc">해설</div>
+            <button class="game-btn btn-start" onclick="nextQuestion()">확인 후 다음 문제로</button>
+        </div>
+        <div class="btn-box" id="actionBtnArea"></div>
+    </div>
+
+    <div id="endScreen" class="screen">
+        <div style="font-size: 3rem;">🏆</div>
+        <h1>게임 종료!</h1>
+        <p><span id="finalUser" style="font-weight: bold; color: var(--primary);"></span> 님의 최종 점수</p>
+        <h2 style="font-size: 2.5rem; margin: 10px 0; color: var(--accent);"><span id="finalScore">0</span> 점</h2>
+        <h3 style="margin-top: 30px; text-align: left; font-size: 1.1rem;">📊 이달의 명예의 전당 (Top 5)</h3>
+        <p style="text-align:left; font-size:0.75rem; color:#94a3b8; margin-top:-10px;">*다른 사람들의 개인정보는 안전하게 별표(*) 처리됩니다.</p>
+        <table class="ranking-table">
+            <thead>
+                <tr><th>순위</th><th>이름</th><th>연락처</th><th>점수</th></tr>
+            </thead>
+            <tbody id="rankingBody"></tbody>
+        </table>
+        <button class="game-btn btn-start" style="margin-top: 15px;" onclick="goToMain()">다시 도전하기</button>
+    </div>
+
+    <div id="adminScreen" class="screen">
+        <h2 style="margin-top:0;">🔒 내부 관리자 모드</h2>
+        <p style="font-size:0.85rem; color:#64748b;">환자들의 원본 실명과 연락처 데이터 대장입니다.</p>
+        
+        <div style="max-height: 280px; overflow-y: auto;">
+            <table class="admin-table">
+                <thead>
+                    <tr>
+                        <th>이름</th>
+                        <th>전화번호</th>
+                        <th>점수</th>
+                    </tr>
+                </thead>
+                <tbody id="adminDataBody"></tbody>
+            </table>
+        </div>
+
+        <button class="game-btn btn-danger" onclick="clearAllData()">전체 데이터 포맷(초기화)</button>
+        <button class="game-btn btn-choice" style="margin-top:10px;" onclick="goToMain()">메인 화면으로 나가기</button>
+    </div>
+</div>
+
+<script>
+    const quizBank = [
+        { type: "choice", q: "교정 중 구강 건강을 위해 더 자주 사용해야 하는 것은?", choices: ["치실", "사탕"], a: "치실", score: 100, exp: "교정 중에는 장치 사이에 음식물이 잘 끼기 때문에 치실이나 치간칫솔 사용이 필수입니다." },
+        { type: "choice", q: "교정 중 장치가 떨어졌을 때 올바른 대처법은?", choices: ["다음 예약까지 기다리기", "치과에 바로 연락하기"], a: "치과에 바로 연락하기", score: 100, exp: "장치가 떨어진 상태로 방치하면 치아가 원치 않는 방향으로 이동할 수 있으므로 즉시 연락해야 합니다." },
+        { type: "choice", q: "교정 치료 진행 중 및 완료 후 더 중요한 것은?", choices: ["교정이 끝난 기쁨", "유지장치 착용"], a: "유지장치 착용", score: 200, exp: "치아는 원래 자리로 돌아가려는 성질이 강하므로 유지장치를 철저히 껴야 예쁜 치열이 유지됩니다." },
+        { type: "choice", q: "교정 중 야식으로 먹기에 더 나은 선택은?", choices: ["계란찜", "마른오징어"], a: "계란찜", score: 100, exp: "마른오징어처럼 부피가 크고 질긴 음식은 브라켓 장치를 탈락시키는 주원인입니다. 부드러운 음식을 선택하세요." },
+        { type: "choice", q: "교정용 고무줄 착용의 올바른 방법은?", choices: ["자기전에만 끼기", "안내받은 시간대로 착용하기"], a: "안내받은 시간대로 착용하기", score: 200, exp: "교정 고무줄은 치아를 이동시키는 핵심 힘입니다. 의사가 지시한 시간(보통 하루 종일)을 꼭 엄수해야 합니다." },
+        { type: "ox", q: "교정 중 가글액만 잘 사용하면 칫솔질은 안 해도 된다.", a: false, score: 100, exp: "가글은 보조 수단일 뿐이며, 장치 주변의 미세한 치면세균막(플라크)은 무조건 칫솔질로 직접 닦아내야 합니다." },
+        { type: "ox", q: "교정 중 빨대를 사용하면 치아나 고무줄의 착색 감소에 도움될 수 있다.", a: true, score: 100, exp: "음료가 치아 장치에 직접 닿는 면적을 줄여주므로 착색을 예방하는 데 도움이 됩니다." },
+        { type: "ox", q: "교정 중 정기검진 날짜를 미루는 것은 전체 치료 기간에 아무런 영향을 주지 않는다.", a: false, score: 100, exp: "치과 내원이 늦어지면 철사의 힘이 떨어지거나 변형된 상태로 방치되어 전체 교정 기간이 늘어납니다." },
+        { type: "ox", q: "교정 중에는 하루에 한 번 세게 닦는 것보다 살살 자주 닦는 것이 훨씬 좋다.", a: true, score: 100, exp: "세게 닦으면 잇몸이 마모될 수 있습니다. 부드러운 힘으로 식사 후마다 자주 세밀하게 닦는 것이 중요합니다." },
+        { type: "ox", q: "교정 중 입으로 숨쉬는 습관(구호흡)은 치아 건강과 교정 결과에 영향을 준다.", a: true, score: 200, exp: "구호흡은 입안을 건조하게 만들어 충치와 잇몸병을 유발하고, 안면 구조 변형을 일으켜 교정력에 악영향을 줍니다." },
+        { type: "ox", q: "교정을 빨리 끝내기 위해 의사 지시 없이 고무줄을 임의로 두 개씩 끼면 더 좋다.", a: false, score: 200, exp: "과도한 힘이 치아에 가해지면 치근(치아 뿌리)이 흡수되거나 잇몸뼈가 녹는 심각한 부작용이 생깁니다." },
+        { type: "ox", q: "인비절라인 같은 투명 교정장치는 밥을 먹을 때도 무조건 착용해야 한다.", a: false, score: 200, exp: "투명 교정장치는 식사 시와 양치 시에는 반드시 빼 두어야 장치의 변형이나 충치를 막을 수 있습니다." },
+        { type: "ox", q: "교정장치를 처음 붙이면 발음이 잠시 어색해질 수 있다.", a: true, score: 100, exp: "장치 부피로 인해 혀의 위치가 달라져 발음이 일시적으로 어색할 수 있으나, 보통 수일 내에 적응됩니다." },
+        { type: "ox", q: "교정 진행 중에 일시적으로 치아 사이가 일부분 벌어지는 과정이 나타날 수 있다.", a: true, score: 200, exp: "삐뚤어졌던 치아들이 배열되는 과정에서 공간이 일시적으로 생겼다 없어지기를 반복하므로 정상적인 현상입니다." },
+        { type: "ox", q: "교정 중 잇몸에서 피가 나면 잇몸을 보호하기 위해 양치질을 멈춰야 한다.", a: false, score: 200, exp: "피가 나는 것은 양치가 안 되어 치태 때문에 잇몸에 염증이 생긴 것입니다. 아프더라도 그 부위를 더 깨끗이 닦아야 피가 멈춥니다." },
+        { type: "ox", q: "음식을 먹을 때는 앞니로 크게 베어 물지 않고, 가급적 잘게 잘라 어금니로 먹는다.", a: true, score: 100, exp: "앞니로 무언가를 베어 물는 힘은 브라켓 장치를 탈락시키는 가장 강력한 원인입니다." },
+        { type: "ox", q: "교정 중 철사 와이어에 찔려 아플 때는 다음 내원일까지 참고 견디는 것이 미덕이다.", a: false, score: 100, exp: "철사에 지속적으로 찔리면 구강 점막에 궤양이 생기므로, 치과에 연락해 철사를 자르거나 왁스를 붙여야 합니다." },
+        { type: "ox", q: "교정장치를 처음 붙이면 발음이 잠시 어색해질 수 있다.", a: true, score: 100, exp: "장치 부피로 인해 혀의 위치가 달라져 발음이 일시적으로 어색할 수 있으나, 보통 수일 내에 적응됩니다." },
+        { type: "ox", q: "브라켓 장치 주변을 닦을 때는 일반 칫솔보다 가운데 흠이 파인 교정 전용 칫솔이 더 효과적이다.", a: true, score: 100, exp: "교정용 칫솔은 장치 두께를 고려해 설계되었기 때문에 일반 칫솔보다 브라켓 위아래를 닦기에 훨씬 유리합니다." },
+        { type: "ox", q: "교정 중 카레, 커피, 와인 같은 음식은 장치나 고무줄의 착색을 강하게 유발한다.", a: true, score: 200, exp: "카레의 강황 성분 등은 고무줄과 장치를 노랗게 변색시키므로, 섭취 후에는 즉시 양치나 물 가글을 해야 합니다." }
+    ];
+
+    let currentPlaylist = []; let currentQIdx = 0; let score = 0; let hp = 3;
+    let userName = ""; let userPhone = ""; let timerInterval = null; let timeLeft = 60;
+
+    document.getElementById('phoneInput').addEventListener('input', function(e) {
+        let val = e.target.value.replace(/[^0-9]/g, '');
+        if (val.length > 3 && val.length <= 7) { e.target.value = val.substring(0, 3) + '-' + val.substring(3); }
+        else if (val.length > 7) { e.target.value = val.substring(0, 3) + '-' + val.substring(3, 7) + '-' + val.substring(7, 11); }
+    });
+
+    function toggleStartBtn() {
+        const checked = document.getElementById('agreeCheck').checked;
+        document.getElementById('startBtn').disabled = !checked;
+    }
+
+    function shuffleQuestions() {
+        currentPlaylist = [...quizBank];
+        for (let i = currentPlaylist.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [currentPlaylist[i], currentPlaylist[j]] = [currentPlaylist[j], currentPlaylist[i]];
+        }
+    }
+
+    function showScreen(screenId) {
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        document.getElementById(screenId).classList.add('active');
+    }
+
+    function startGame() {
+        const name = document.getElementById('nameInput').value.trim();
+        const phone = document.getElementById('phoneInput').value.trim();
+        if (!name || phone.length < 12) { alert("이름과 전화번호를 올바르게 입력해 주세요!"); return; }
+        userName = name; userPhone = phone; score = 0; hp = 3; timeLeft = 60; currentQIdx = 0;
+        shuffleQuestions();
+        document.getElementById('scoreVal').innerText = score;
+        document.getElementById('hpHearts').innerText = "❤️".repeat(hp) + "🖤".repeat(3 - hp);
+        document.getElementById('explainPanel').style.display = 'none';
+        showScreen('gameScreen'); nextQuestionView();
+        clearInterval(timerInterval); timerInterval = setInterval(updateTimer, 1000);
+    }
+
+    function updateTimer() {
+        timeLeft--;
+        if (timeLeft <= 0) { timeLeft = 0; endGame(); }
+        const min = String(Math.floor(timeLeft / 60)).padStart(2, '0');
+        const sec = String(timeLeft % 60).padStart(2, '0');
+        document.getElementById('timeStr').innerText = `${min}:${sec}`;
+    }
+
+    function nextQuestionView() {
+        if (currentQIdx >= currentPlaylist.length || hp <= 0) { endGame(); return; }
+        document.getElementById('explainPanel').style.display = 'none';
+        const currentQuiz = currentPlaylist[currentQIdx];
+        document.getElementById('qNumTitle').innerText = `문제 ${currentQIdx + 1} / ${currentPlaylist.length}`;
+        document.getElementById('questionBox').innerText = currentQuiz.q;
+        const btnArea = document.getElementById('actionBtnArea');
+        btnArea.innerHTML = ""; btnArea.style.display = "flex";
+        if (currentQuiz.type === "ox") {
+            btnArea.innerHTML = `<div class="btn-row"><button class="game-btn btn-yes" onclick="submitAnswer(true)">O (그렇다)</button><button class="game-btn btn-no" onclick="submitAnswer(false)">X (아니다)</button></div>`;
+        } else {
+            btnArea.innerHTML = `<button class="game-btn btn-choice" onclick="submitAnswer('${currentQuiz.choices[0]}')">A. ${currentQuiz.choices[0]}</button><button class="game-btn btn-choice" onclick="submitAnswer('${currentQuiz.choices[1]}')">B. ${currentQuiz.choices[1]}</button>`;
+        }
+    }
+
+    function submitAnswer(userAns) {
+        const currentQuiz = currentPlaylist[currentQIdx];
+        const btnArea = document.getElementById('actionBtnArea');
+        const expPanel = document.getElementById('explainPanel');
+        btnArea.style.display = "none"; expPanel.style.display = "block";
+        let isCorrect = (userAns === currentQuiz.a);
+        if (isCorrect) {
+            score += currentQuiz.score;
+            expPanel.className = "panel panel-pass";
+            document.getElementById('pTitle').innerText = `정답입니다! 🎉 (+${currentQuiz.score}점)`;
+        } else {
+            hp--; expPanel.className = "panel panel-fail";
+            let collectAnsStr = currentQuiz.type === "ox" ? (currentQuiz.a ? "O" : "X") : currentQuiz.a;
+            document.getElementById('pTitle').innerText = `틀렸습니다! ❌ (정답: ${collectAnsStr})`;
+        }
+        document.getElementById('pDesc').innerText = currentQuiz.exp;
+        document.getElementById('scoreVal').innerText = score;
+        document.getElementById('hpHearts').innerText = "❤️".repeat(hp) + "🖤".repeat(3 - hp);
+    }
+
+    function nextQuestion() { if (hp <= 0) { endGame(); return; } currentQIdx++; nextQuestionView(); }
+
+    function endGame() {
+        clearInterval(timerInterval); showScreen('endScreen');
+        document.getElementById('finalUser').innerText = maskName(userName);
+        document.getElementById('finalScore').innerText = score;
+        const now = new Date(); const currentMonthKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+        let allRankings = JSON.parse(localStorage.getItem('dentalQuizRankings')) || [];
+        allRankings.push({ realName: userName, realPhone: userPhone, score: score, monthKey: currentMonthKey });
+        localStorage.setItem('dentalQuizRankings', JSON.stringify(allRankings));
+        renderRankingBoard(currentMonthKey);
+    }
+
+    function maskName(name) {
+        if (name.length <= 2) return name.charAt(0) + "*";
+        return name.charAt(0) + "*".repeat(name.length - 2) + name.charAt(name.length - 1);
+    }
+    function maskPhone(phone) { return phone.replace(/(\d{3})-(\d{3,4})-(\d{4})/, '$1-****-$3'); }
+
+    function renderRankingBoard(monthKey) {
+        let allRankings = JSON.parse(localStorage.getItem('dentalQuizRankings')) || [];
+        let monthlyData = allRankings.filter(item => item.monthKey === monthKey);
+        monthlyData.sort((a, b) => b.score - a.score);
+        const tbody = document.getElementById('rankingBody'); tbody.innerHTML = "";
+        for (let i = 0; i < Math.min(5, monthlyData.length); i++) {
+            const data = monthlyData[i]; const row = document.createElement('tr');
+            let rankClass = (i === 0) ? "class='top1'" : ""; let rankBadge = (i === 0) ? `🥇 1위` : `${i + 1}위`;
+            row.innerHTML = `<td ${rankClass}>${rankBadge}</td><td>${maskName(data.realName)}</td><td>${maskPhone(data.realPhone)}</td><td style="font-weight:bold;">${data.score}점</td>`;
+            tbody.appendChild(row);
+        }
+        if (monthlyData.length === 0) { tbody.innerHTML = "<tr><td colspan='4'>이번 달 첫 도전자가 되어보세요!</td></tr>"; }
+    }
+
+    function goToMain() {
+        document.getElementById('nameInput').value = ""; document.getElementById('phoneInput').value = "";
+        document.getElementById('agreeCheck').checked = false; toggleStartBtn(); showScreen('startScreen');
+    }
+
+    /* ⚙️ [신규 개발] 관리자 인증 및 백오피스 제어 기능 */
+    function openAdminMode() {
+        const password = prompt("관리자 비밀번호를 입력하세요:");
+        if (password === "1234") { // 💡 비밀번호 원하시면 다른 숫자로 바꾸세요!
+            showScreen('adminScreen');
+            renderAdminData();
+        } else if (password !== null) {
+            alert("비밀번호가 올바르지 않습니다.");
+        }
+    }
+
+    function renderAdminData() {
+        let allRankings = JSON.parse(localStorage.getItem('dentalQuizRankings')) || [];
+        // 최근 등록 순으로 정렬해서 보여주기
+        allRankings.reverse();
+        
+        const tbody = document.getElementById('adminDataBody');
+        tbody.innerHTML = "";
+
+        allRankings.forEach(data => {
+            const row = document.createElement('tr');
+            row.innerHTML = `
+                <td><b>${data.realName}</b></td>
+                <td>${data.realPhone}</td>
+                <td>${data.score}점</td>
+            `;
+            tbody.appendChild(row);
+        });
+
+        if(allRankings.length === 0) {
+            tbody.innerHTML = "<tr><td colspan='3'>등록된 환자 데이터가 없습니다.</td></tr>";
+        }
+    }
+
+    function clearAllData() {
+        if (confirm("⚠️ 정말로 모든 순위 및 환자 연락처 데이터를 삭제하시겠습니까?\n삭제된 데이터는 절대 복구할 수 없습니다.")) {
+            localStorage.removeItem('dentalQuizRankings');
+            alert("모든 데이터가 성공적으로 초기화되었습니다.");
+            renderAdminData();
+        }
+    }
+</script>
+</body>
+</html>
